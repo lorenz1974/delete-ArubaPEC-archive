@@ -16,9 +16,11 @@
 
 .PARAMETER Dal
     Data iniziale inclusa: gg/mm/aaaa oppure aaaa-mm-gg.
+    Se omessa: tre mesi prima della data finale.
 
 .PARAMETER Al
-    Data finale inclusa: gg/mm/aaaa oppure aaaa-mm-gg.
+    Data finale inclusa: gg/mm/aaaa oppure aaaa-mm-gg. Non può essere nel futuro.
+    Se omessa: la data odierna.
 
 .PARAMETER TipoData
     Ricezione = data di registrazione sul server IMAP (INTERNALDATE).
@@ -28,6 +30,10 @@
     Esegue davvero la cancellazione.
 
 .EXAMPLE
+    .\Remove-ArchivioPec.ps1
+    Simula la cancellazione degli ultimi tre mesi.
+
+.EXAMPLE
     .\Remove-ArchivioPec.ps1 -Dal 01/01/2023 -Al 31/12/2024
 
 .EXAMPLE
@@ -35,8 +41,8 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$Dal,
-    [Parameter(Mandatory)][string]$Al,
+    [string]$Dal,
+    [string]$Al,
     [ValidateSet('Ricezione', 'Invio')][string]$TipoData = 'Ricezione',
     [string]$EnvFile,
     [switch]$Esegui
@@ -222,8 +228,10 @@ try {
     Write-Log "Avvio in modalità $(if ($Esegui) { 'CANCELLAZIONE' } else { 'SIMULAZIONE' }). Log: $($script:LogFile)"
 
     # ------------------------------------------------------------ Controlli
-    $inizio = ConvertTo-Data $Dal
-    $fine = ConvertTo-Data $Al
+    $oggi = (Get-Date).Date
+    $fine = if ($Al) { ConvertTo-Data $Al } else { $oggi }
+    if ($fine -gt $oggi) { throw ('La data finale {0:dd\/MM\/yyyy} è nel futuro.' -f $fine) }
+    $inizio = if ($Dal) { ConvertTo-Data $Dal } else { $fine.AddMonths(-3) }
     if ($inizio -gt $fine) { throw 'La data iniziale è successiva a quella finale.' }
 
     if (-not $EnvFile) { $EnvFile = Join-Path $PSScriptRoot '.env' }
