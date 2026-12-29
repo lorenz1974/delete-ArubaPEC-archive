@@ -1,0 +1,14 @@
+# Credenziali: non pubblicare mai
+.env
+.env.*
+!.env.example
+
+# Log delle cancellazioni (contengono l'indirizzo della casella)
+*.log
+
+# Editor e sistema operativo
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+.DS_Store
